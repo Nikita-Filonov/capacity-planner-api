@@ -16,7 +16,6 @@ class UsersRepository(BasePostgresRepository):
         return await self.model.get(self.session, clause_filter=(self.model.id == user_id,))
 
     async def get_by_id_full(self, user_id: int) -> UsersModel:
-        # TODO проверить, так как теперь не везеде нуэжно подгружать роль польность, а только role_id
         return await self.model.get(
             self.session,
             options=(selectinload(self.model.role), selectinload(self.model.vacations)),

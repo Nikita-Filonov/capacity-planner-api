@@ -23,7 +23,6 @@ async def create_sprint_task(
         request: CreateSprintTaskRequestSchema,
         sprint_tasks_repository: SprintTasksRepository
 ) -> GetSprintTaskResponseSchema:
-    # TODO check if sprint task already exists
     task = await sprint_tasks_repository.create(request.model_dump())
     return GetSprintTaskResponseSchema(task=SprintTaskSchema.model_validate(task))
 

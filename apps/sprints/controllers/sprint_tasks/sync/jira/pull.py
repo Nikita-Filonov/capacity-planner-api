@@ -11,8 +11,6 @@ from services.trackers.jira.client import JiraHTTPClient
 from services.trackers.jira.schema import JiraIssueSchema
 
 
-# TODO поработать с ошибками
-
 async def build_update_sprint_task_dict(
         jira_issue: JiraIssueSchema,
         assignee_rule: RoleTrackerRulesModel | None,

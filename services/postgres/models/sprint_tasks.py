@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, ForeignKeyConstraint
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, relationship
 
 from services.postgres.models.base import BaseModel
@@ -33,8 +33,13 @@ class SprintTasksModel(BaseModel):
     )
 
     __table_args__ = (
+        UniqueConstraint(
+            "sprint_id", "user_id", "tracker", "key",
+            name="uq_sprint_tasks",
+        ),
+
         ForeignKeyConstraint(
-            name="fk_tasks_membership",
+            name="fkс_sprint_tasks",
             columns=["sprint_id", "user_id"],
             ondelete="CASCADE",  # если убрать юзера из спринта → таски удаляются
             refcolumns=["sprint_users.sprint_id", "sprint_users.user_id"],

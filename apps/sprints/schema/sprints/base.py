@@ -1,0 +1,51 @@
+from datetime import date
+from typing import Self
+
+from fastapi import Query
+from pydantic import Field
+
+from apps.users.schema.users import SimpleUserSchema, FullUserSchema
+from libs.schema.base import BaseSchema
+from libs.schema.query import QuerySchema
+
+
+class SimpleSprintSchema(BaseSchema):
+    id: int
+    name: str
+    users: list[SimpleUserSchema]
+    end_date: date
+    start_date: date
+
+
+class FullSprintSchema(SimpleSprintSchema):
+    users: list[FullUserSchema]
+
+
+class CreateSprintRequestSchema(BaseSchema):
+    name: str = Field(min_length=1, max_length=100)
+    users: list[int]
+    end_date: date
+    start_date: date
+    project_id: int
+
+
+class UpdateSprintRequestSchema(BaseSchema):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    end_date: date | None = None
+    start_date: date | None = None
+
+
+class GetSprintResponseSchema(BaseSchema):
+    sprint: SimpleSprintSchema
+
+
+class GetSprintsQuerySchema(QuerySchema):
+    project_id: int
+
+    @classmethod
+    def as_query(cls, project_id: int = Query(alias="projectId")) -> Self:
+        return GetSprintsQuerySchema(project_id=project_id)
+
+
+class GetSprintsResponseSchema(BaseSchema):
+    sprints: list[SimpleSprintSchema]

@@ -1,0 +1,92 @@
+from apps.sprints.controllers.sprint_tasks.sync.jira.importer import import_sprint_task_from_jira
+from apps.sprints.controllers.sprint_tasks.sync.jira.pull import pull_sprint_tasks_from_jira
+from apps.sprints.controllers.sprint_tasks.sync.jira.push import push_sprint_tasks_to_jira
+from apps.sprints.schema.sprint_tasks.base import (
+    SprintTaskSchema,
+    GetSprintTaskResponseSchema,
+    GetSprintTasksResponseSchema,
+)
+from apps.sprints.schema.sprint_tasks.sync import (
+    PushSprintTasksToTrackerRequestSchema,
+    PullSprintTasksFromTrackerRequestSchema,
+    ImportSprintTaskFromTrackerRequestSchema,
+)
+from libs.constants.tracker import Tracker
+from services.postgres.repositories.projects import ProjectsRepository
+from services.postgres.repositories.role_tracker_rules import RoleTrackerRulesRepository
+from services.postgres.repositories.sprint_tasks import SprintTasksRepository
+from services.postgres.repositories.users import UsersRepository
+from services.trackers.jira.client import JiraHTTPClient
+
+
+async def import_sprint_task_from_tracker(
+        request: ImportSprintTaskFromTrackerRequestSchema,
+        jira_http_client: JiraHTTPClient,
+        users_repository: UsersRepository,
+        projects_repository: ProjectsRepository,
+        sprint_tasks_repository: SprintTasksRepository,
+        role_tracker_rules_repository: RoleTrackerRulesRepository
+) -> GetSprintTaskResponseSchema:
+    project = await projects_repository.get_by_id(request.project_id)
+
+    match project.tracker:
+        case Tracker.JIRA:
+            task = await import_sprint_task_from_jira(
+                request=request,
+                jira_http_client=jira_http_client,
+                users_repository=users_repository,
+                sprint_tasks_repository=sprint_tasks_repository,
+                role_tracker_rules_repository=role_tracker_rules_repository
+            )
+        case _:
+            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+
+    return GetSprintTaskResponseSchema(task=SprintTaskSchema.model_validate(task))
+
+
+async def pull_sprint_tasks_from_tracker(
+        request: PullSprintTasksFromTrackerRequestSchema,
+        jira_http_client: JiraHTTPClient,
+        users_repository: UsersRepository,
+        projects_repository: ProjectsRepository,
+        sprint_tasks_repository: SprintTasksRepository,
+        role_tracker_rules_repository: RoleTrackerRulesRepository
+) -> GetSprintTasksResponseSchema:
+    project = await projects_repository.get_by_id(request.project_id)
+
+    match project.tracker:
+        case Tracker.JIRA:
+            tasks = await pull_sprint_tasks_from_jira(
+                request=request,
+                jira_http_client=jira_http_client,
+                users_repository=users_repository,
+                sprint_tasks_repository=sprint_tasks_repository,
+                role_tracker_rules_repository=role_tracker_rules_repository
+            )
+        case _:
+            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+
+    return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])
+
+
+async def push_sprint_tasks_to_tracker(
+        request: PushSprintTasksToTrackerRequestSchema,
+        jira_http_client: JiraHTTPClient,
+        projects_repository: ProjectsRepository,
+        sprint_tasks_repository: SprintTasksRepository,
+        role_tracker_rules_repository: RoleTrackerRulesRepository
+) -> GetSprintTasksResponseSchema:
+    project = await projects_repository.get_by_id(request.project_id)
+
+    match project.tracker:
+        case Tracker.JIRA:
+            tasks = await push_sprint_tasks_to_jira(
+                request=request,
+                jira_http_client=jira_http_client,
+                sprint_tasks_repository=sprint_tasks_repository,
+                role_tracker_rules_repository=role_tracker_rules_repository
+            )
+        case _:
+            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+
+    return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])

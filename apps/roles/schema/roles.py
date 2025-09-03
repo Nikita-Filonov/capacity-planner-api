@@ -1,13 +1,18 @@
 from pydantic import Field
 
+from apps.roles.schema.role_tracker_rules import RoleTrackerRuleSchema
 from libs.schema.base import BaseSchema
 
 
-class RoleSchema(BaseSchema):
+class SimpleRoleSchema(BaseSchema):
     id: int
     name: str
     hours_per_day: int
     adjustment_hours_per_sprint: int
+
+
+class FullRoleSchema(SimpleRoleSchema):
+    tracker_rules: list[RoleTrackerRuleSchema]
 
 
 class CreateRoleRequestSchema(BaseSchema):
@@ -23,8 +28,8 @@ class UpdateRoleRequestSchema(BaseSchema):
 
 
 class GetRoleResponseSchema(BaseSchema):
-    role: RoleSchema
+    role: FullRoleSchema
 
 
 class GetRolesResponseSchema(BaseSchema):
-    roles: list[RoleSchema]
+    roles: list[FullRoleSchema]

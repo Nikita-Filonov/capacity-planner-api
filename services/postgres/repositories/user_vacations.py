@@ -11,6 +11,9 @@ from services.postgres.models import UserVacationsModel
 class UserVacationsRepository(BasePostgresRepository):
     model = UserVacationsModel
 
+    async def get_by_id(self, user_vacation_id: int) -> UserVacationsModel | None:
+        return await self.model.get(self.session, clause_filter=(self.model.id == user_vacation_id,))
+
     async def filter(self, user_id: int) -> Sequence[UserVacationsModel]:
         return await self.model.filter(
             self.session,

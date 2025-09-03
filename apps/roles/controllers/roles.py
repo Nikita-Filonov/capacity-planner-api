@@ -1,5 +1,5 @@
 from apps.roles.schema.roles import (
-    RoleSchema,
+    FullRoleSchema,
     GetRoleResponseSchema,
     GetRolesResponseSchema,
     CreateRoleRequestSchema,
@@ -8,9 +8,14 @@ from apps.roles.schema.roles import (
 from services.postgres.repositories.roles import RolesRepository
 
 
+async def get_role(role_id: int, roles_repository: RolesRepository) -> GetRoleResponseSchema:
+    role = await roles_repository.get_by_id_full(role_id)
+    return GetRoleResponseSchema(role=FullRoleSchema.model_validate(role))
+
+
 async def get_roles(roles_repository: RolesRepository) -> GetRolesResponseSchema:
-    roles = await roles_repository.filter()
-    return GetRolesResponseSchema(roles=[RoleSchema.model_validate(role) for role in roles])
+    roles = await roles_repository.filter_full()
+    return GetRolesResponseSchema(roles=[FullRoleSchema.model_validate(role) for role in roles])
 
 
 async def create_role(
@@ -18,7 +23,9 @@ async def create_role(
         roles_repository: RolesRepository
 ) -> GetRoleResponseSchema:
     role = await roles_repository.create(request.model_dump())
-    return GetRoleResponseSchema(role=RoleSchema.model_validate(role))
+    role = await roles_repository.get_by_id_full(role.id)
+
+    return GetRoleResponseSchema(role=FullRoleSchema.model_validate(role))
 
 
 async def update_role(
@@ -27,7 +34,9 @@ async def update_role(
         roles_repository: RolesRepository
 ) -> GetRoleResponseSchema:
     role = await roles_repository.update(role_id, request.model_dump(exclude_unset=True))
-    return GetRoleResponseSchema(role=RoleSchema.model_validate(role))
+    role = await roles_repository.get_by_id_full(role.id)
+
+    return GetRoleResponseSchema(role=FullRoleSchema.model_validate(role))
 
 
 async def delete_role(role_id: int, roles_repository: RolesRepository):

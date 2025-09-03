@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, relationship
 from services.postgres.models.base import BaseModel
 
 if TYPE_CHECKING:
-    from services.postgres.models import UsersModel
+    from services.postgres.models import UsersModel, RoleTrackerRulesModel
 
 
 class RolesModel(BaseModel):
@@ -18,3 +18,10 @@ class RolesModel(BaseModel):
     adjustment_hours_per_sprint: Mapped[int] = Column(Integer, nullable=False, default=0)
 
     users: Mapped[list["UsersModel"]] = relationship("UsersModel", back_populates="role")
+
+    tracker_rules: Mapped[list["RoleTrackerRulesModel"]] = relationship(
+        "RoleTrackerRulesModel",
+        cascade="all, delete-orphan",
+        back_populates="role",
+        passive_deletes=True,
+    )

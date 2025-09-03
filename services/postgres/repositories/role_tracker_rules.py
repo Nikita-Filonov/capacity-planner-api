@@ -30,6 +30,9 @@ class RoleTrackerRulesRepository(BasePostgresRepository):
             )
         )
 
+    async def get_by_id(self, role_tracker_rule_id: int) -> RoleTrackerRulesModel | None:
+        return await self.model.get(self.session, clause_filter=(self.model.id == role_tracker_rule_id,))
+
     async def filter(self, role_id: int) -> Sequence[RoleTrackerRulesModel]:
         return await self.model.filter(
             self.session,

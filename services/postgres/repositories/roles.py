@@ -2,6 +2,7 @@ from typing import Annotated, Sequence
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from libs.postgres.repository import BasePostgresRepository
 from services.postgres.client import get_postgres_session
@@ -11,12 +12,17 @@ from services.postgres.models import RolesModel
 class RolesRepository(BasePostgresRepository):
     model = RolesModel
 
-    async def get_by_id(self, role_id: int) -> RolesModel:
-        return await self.model.get(self.session, clause_filter=(self.model.id == role_id,))
+    async def get_by_id_full(self, role_id: int) -> RolesModel:
+        return await self.model.get(
+            self.session,
+            options=(selectinload(self.model.tracker_rules),),
+            clause_filter=(self.model.id == role_id,)
+        )
 
-    async def filter(self) -> Sequence[RolesModel]:
+    async def filter_full(self) -> Sequence[RolesModel]:
         return await self.model.filter(
             self.session,
+            options=(selectinload(self.model.tracker_rules),),
             order_by=(self.model.created_at.desc(), self.model.id.desc(),),
         )
 

@@ -8,6 +8,11 @@ from apps.users.schema.users import (
 from services.postgres.repositories.users import UsersRepository
 
 
+async def get_user(user_id: int, users_repository: UsersRepository) -> GetUserResponseSchema:
+    user = await users_repository.get_by_id_full(user_id)
+    return GetUserResponseSchema(user=FullUserSchema.model_validate(user))
+
+
 async def get_users(users_repository: UsersRepository) -> GetUsersResponseSchema:
     users = await users_repository.filter_full()
     return GetUsersResponseSchema(users=[FullUserSchema.model_validate(user) for user in users])

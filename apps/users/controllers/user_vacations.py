@@ -9,6 +9,14 @@ from apps.users.schema.user_vacations import (
 from services.postgres.repositories.user_vacations import UserVacationsRepository
 
 
+async def get_user_vacation(
+        user_vacation_id: int,
+        user_vacations_repository: UserVacationsRepository
+) -> GetUserVacationResponseSchema:
+    vacation = await user_vacations_repository.get_by_id(user_vacation_id)
+    return GetUserVacationResponseSchema(vacation=UserVacationSchema.model_validate(vacation))
+
+
 async def get_user_vacations(
         query: GetUserVacationsQuerySchema,
         user_vacations_repository: UserVacationsRepository

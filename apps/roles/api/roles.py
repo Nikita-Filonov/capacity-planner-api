@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from apps.roles.controllers.roles import get_roles, create_role, update_role, delete_role
+from apps.roles.controllers.roles import get_role, get_roles, create_role, update_role, delete_role
 from apps.roles.schema.roles import (
     GetRoleResponseSchema,
     GetRolesResponseSchema,
@@ -16,6 +16,11 @@ roles_router = APIRouter(
     prefix=APIRoutes.ROLES,
     tags=[APIRoutes.ROLES.as_tag()]
 )
+
+
+@roles_router.get('/{role_id}', response_model=GetRoleResponseSchema)
+async def get_role_view(role_id: int, roles_repository: Annotated[RolesRepository, Depends(get_roles_repository)]):
+    return await get_role(role_id, roles_repository)
 
 
 @roles_router.get('', response_model=GetRolesResponseSchema)

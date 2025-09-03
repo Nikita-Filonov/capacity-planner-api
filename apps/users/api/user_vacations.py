@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from apps.users.controllers.user_vacations import (
+    get_user_vacation,
     get_user_vacations,
     create_user_vacation,
     update_user_vacation,
@@ -22,6 +23,14 @@ user_vacations_router = APIRouter(
     prefix=APIRoutes.USER_VACATIONS,
     tags=[APIRoutes.USER_VACATIONS.as_tag()]
 )
+
+
+@user_vacations_router.get('/{user_vacation_id}', response_model=GetUserVacationResponseSchema)
+async def get_user_vacations_view(
+        user_vacation_id: int,
+        user_vacations_repository: Annotated[UserVacationsRepository, Depends(get_user_vacations_repository)]
+):
+    return await get_user_vacation(user_vacation_id, user_vacations_repository)
 
 
 @user_vacations_router.get('', response_model=GetUserVacationsResponseSchema)

@@ -1,7 +1,12 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Column, Integer, String, ForeignKey, Index, UniqueConstraint
-from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import Mapped, relationship
 
 from services.postgres.models.base import BaseModel
+
+if TYPE_CHECKING:
+    from services.postgres.models import RolesModel
 
 
 class RoleTrackerRulesModel(BaseModel):
@@ -17,6 +22,7 @@ class RoleTrackerRulesModel(BaseModel):
     tracker_issue_type_id: Mapped[str] = Column(String(100), nullable=False)
     tracker_issue_type_key: Mapped[str] = Column(String(20), nullable=False)
 
+    role: Mapped["RolesModel"] = relationship("RolesModel", back_populates="tracker_rules")
     role_id: Mapped[int] = Column(
         Integer,
         ForeignKey("roles.id", ondelete="CASCADE"),

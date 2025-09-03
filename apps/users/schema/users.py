@@ -1,13 +1,13 @@
 from pydantic import Field
 
-from apps.roles.schema.roles import RoleSchema
+from apps.roles.schema.roles import SimpleRoleSchema
 from apps.users.schema.user_vacations import UserVacationSchema
 from libs.schema.base import BaseSchema
 
 
 class SimpleUserSchema(BaseSchema):
     id: int
-    role: RoleSchema
+    role: SimpleRoleSchema
     slack_id: str
     username: str
     jira_account_id: str

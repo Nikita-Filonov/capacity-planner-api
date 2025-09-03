@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from apps.roles.controllers.role_tracker_rules import (
+    get_role_tracker_rule,
     get_role_tracker_rules,
     create_role_tracker_rule,
     update_role_tracker_rule,
@@ -24,6 +25,17 @@ role_tracker_rules_router = APIRouter(
     prefix=APIRoutes.ROLE_TRACKER_RULES,
     tags=[APIRoutes.ROLE_TRACKER_RULES.as_tag()]
 )
+
+
+@role_tracker_rules_router.get('/{role_tracker_rule_id}', response_model=GetRoleTrackerRuleResponseSchema)
+async def gget_role_tracker_rule_view(
+        role_tracker_rule_id: int,
+        role_tracker_rules_repository: Annotated[
+            RoleTrackerRulesRepository,
+            Depends(get_role_tracker_rules_repository)
+        ]
+):
+    return await get_role_tracker_rule(role_tracker_rule_id, role_tracker_rules_repository)
 
 
 @role_tracker_rules_router.get('', response_model=GetRoleTrackerRulesResponseSchema)

@@ -9,6 +9,14 @@ from apps.roles.schema.role_tracker_rules import (
 from services.postgres.repositories.role_tracker_rules import RoleTrackerRulesRepository
 
 
+async def get_role_tracker_rule(
+        role_tracker_rule_id: int,
+        role_tracker_rules_repository: RoleTrackerRulesRepository
+) -> GetRoleTrackerRuleResponseSchema:
+    rule = await role_tracker_rules_repository.get_by_id(role_tracker_rule_id)
+    return GetRoleTrackerRuleResponseSchema(rule=RoleTrackerRuleSchema.model_validate(rule))
+
+
 async def get_role_tracker_rules(
         query: GetRoleTrackerRulesQuerySchema,
         role_tracker_rules_repository: RoleTrackerRulesRepository

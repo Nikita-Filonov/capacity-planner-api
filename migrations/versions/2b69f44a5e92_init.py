@@ -1,8 +1,8 @@
 """init
 
-Revision ID: d15c347ba507
+Revision ID: 2b69f44a5e92
 Revises: 
-Create Date: 2025-08-25 21:38:55.756975
+Create Date: 2025-09-03 18:55:06.815846
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'd15c347ba507'
+revision: str = '2b69f44a5e92'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -33,12 +33,38 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('name', sa.String(length=50), nullable=False),
     sa.Column('hours_per_day', sa.Integer(), nullable=False),
-    sa.Column('tracker_estimate_field_key', sa.String(length=100), nullable=False),
-    sa.Column('tracker_assignee_field_key', sa.String(length=100), nullable=False),
     sa.Column('adjustment_hours_per_sprint', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('name')
     )
+    op.create_table('project_settings',
+    sa.Column('slack_mentions', sa.JSON(), server_default=sa.text("'[]'::jsonb"), nullable=False),
+    sa.Column('slack_channel_webhook', sa.String(length=300), nullable=True),
+    sa.Column('project_id', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('project_id')
+    )
+    op.create_table('role_tracker_rules',
+    sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
+    sa.Column('tracker', sa.String(length=50), nullable=False),
+    sa.Column('tracker_field_id', sa.String(length=100), nullable=False),
+    sa.Column('tracker_field_type', sa.String(length=20), nullable=False),
+    sa.Column('tracker_project_id', sa.String(length=100), nullable=False),
+    sa.Column('tracker_project_key', sa.String(length=20), nullable=False),
+    sa.Column('tracker_issue_type_id', sa.String(length=100), nullable=False),
+    sa.Column('tracker_issue_type_key', sa.String(length=20), nullable=False),
+    sa.Column('role_id', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['role_id'], ['roles.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('role_id', 'tracker', 'tracker_field_type', 'tracker_project_id', 'tracker_issue_type_id', name='uq_project_tracker_rules')
+    )
+    op.create_index('ix_project_tracker_rules', 'role_tracker_rules', ['role_id', 'tracker', 'tracker_field_type', 'tracker_project_id', 'tracker_issue_type_id'], unique=False)
     op.create_table('sprints',
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('name', sa.String(length=100), nullable=False),
@@ -85,15 +111,17 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('key', sa.String(length=100), nullable=False),
     sa.Column('units', sa.String(length=20), nullable=False),
+    sa.Column('tracker', sa.String(length=50), nullable=False),
     sa.Column('estimate', sa.Float(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('sprint_id', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['sprint_id', 'user_id'], ['sprint_users.sprint_id', 'sprint_users.user_id'], name='fk_tasks_membership', ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['sprint_id', 'user_id'], ['sprint_users.sprint_id', 'sprint_users.user_id'], name='fkс_sprint_tasks', ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['sprint_id'], ['sprints.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('sprint_id', 'user_id', 'tracker', 'key', name='uq_sprint_tasks')
     )
     # ### end Alembic commands ###
 
@@ -106,6 +134,9 @@ def downgrade() -> None:
     op.drop_table('sprint_users')
     op.drop_table('users')
     op.drop_table('sprints')
+    op.drop_index('ix_project_tracker_rules', table_name='role_tracker_rules')
+    op.drop_table('role_tracker_rules')
+    op.drop_table('project_settings')
     op.drop_table('roles')
     op.drop_table('projects')
     # ### end Alembic commands ###

@@ -6,7 +6,6 @@ from apps.projects.schema.projects import ProjectSchema
 from apps.sprints.controllers.sprints.capacity import build_sprint_capacity_response
 from apps.sprints.schema.sprint_tasks.base import SprintTaskSchema
 from apps.sprints.schema.sprints.base import FullSprintSchema
-from apps.sprints.schema.sprints.notifications import PublishSprintCapacityReportRequestSchema
 from services.postgres.models import SprintTasksModel
 from services.postgres.repositories.project_settings import ProjectSettingsRepository
 from services.postgres.repositories.projects import ProjectsRepository
@@ -26,7 +25,6 @@ def group_sprint_tasks_by_user(tasks: Sequence[SprintTasksModel]) -> dict[int, l
 
 async def publish_sprint_capacity_report_to_slack(
         sprint_id: int,
-        request: PublishSprintCapacityReportRequestSchema,
         slack_http_client: SlackHTTPClient,
         sprints_repository: SprintsRepository,
         projects_repository: ProjectsRepository,

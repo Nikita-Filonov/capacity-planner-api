@@ -1,13 +1,20 @@
 from libs.schema.base import BaseSchema
 
 
-class ImportSprintTasksFromTrackerRequestSchema(BaseSchema):
-    task_ref: str
+class ImportSprintTasksFromTrackerForSprintRequestSchema(BaseSchema):
     sprint_id: int
     project_id: int
 
 
-class ImportSprintTasksFromTrackerByUserRequestSchema(ImportSprintTasksFromTrackerRequestSchema):
+class ImportSprintTasksFromTrackerForUsersRequestSchema(
+    ImportSprintTasksFromTrackerForSprintRequestSchema
+):
+    task_ref: str
+
+
+class ImportSprintTaskFromTrackerForUserRequestSchema(
+    ImportSprintTasksFromTrackerForUsersRequestSchema
+):
     user_id: int
 
 

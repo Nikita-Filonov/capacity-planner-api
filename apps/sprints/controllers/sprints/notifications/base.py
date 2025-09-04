@@ -21,7 +21,6 @@ async def publish_sprint_capacity_report(
         case NotificationChannel.SLACK:
             await publish_sprint_capacity_report_to_slack(
                 sprint_id=sprint_id,
-                request=request,
                 slack_http_client=slack_http_client,
                 sprints_repository=sprints_repository,
                 projects_repository=projects_repository,

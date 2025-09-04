@@ -12,8 +12,9 @@ from apps.sprints.controllers.sprint_tasks.clone import clone_sprint_tasks
 from apps.sprints.controllers.sprint_tasks.sync.base import (
     push_sprint_tasks_to_tracker,
     pull_sprint_tasks_from_tracker,
-    import_sprint_tasks_from_tracker,
-    import_sprint_tasks_from_tracker_by_user
+    import_sprint_task_from_tracker_for_user,
+    import_sprint_tasks_from_tracker_for_users,
+    import_sprint_tasks_from_tracker_for_sprint
 )
 from apps.sprints.schema.sprint_tasks.base import (
     GetSprintTasksQuerySchema,
@@ -26,8 +27,9 @@ from apps.sprints.schema.sprint_tasks.clone import CloneSprintTasksRequestSchema
 from apps.sprints.schema.sprint_tasks.sync import (
     PushSprintTasksToTrackerRequestSchema,
     PullSprintTasksFromTrackerRequestSchema,
-    ImportSprintTasksFromTrackerRequestSchema,
-    ImportSprintTasksFromTrackerByUserRequestSchema
+    ImportSprintTaskFromTrackerForUserRequestSchema,
+    ImportSprintTasksFromTrackerForUsersRequestSchema,
+    ImportSprintTasksFromTrackerForSprintRequestSchema
 )
 from libs.routes import APIRoutes
 from services.postgres.repositories.projects import ProjectsRepository, get_projects_repository
@@ -70,9 +72,33 @@ async def clone_sprint_tasks_view(
     return await clone_sprint_tasks(request, sprint_tasks_repository)
 
 
-@sprint_tasks_router.post('/import-from-tracker', response_model=GetSprintTasksResponseSchema)
-async def import_sprint_tasks_from_tracker_view(
-        request: ImportSprintTasksFromTrackerRequestSchema,
+@sprint_tasks_router.post('/import-from-tracker-for-user', response_model=GetSprintTaskResponseSchema)
+async def import_sprint_task_from_tracker_for_user_view(
+        request: ImportSprintTaskFromTrackerForUserRequestSchema,
+        jira_http_client: Annotated[JiraHTTPClient, Depends(get_jira_http_client)],
+        users_repository: Annotated[UsersRepository, Depends(get_users_repository)],
+        sprints_repository: Annotated[SprintsRepository, Depends(get_sprints_repository)],
+        projects_repository: Annotated[ProjectsRepository, Depends(get_projects_repository)],
+        sprint_tasks_repository: Annotated[SprintTasksRepository, Depends(get_sprint_tasks_repository)],
+        role_tracker_rules_repository: Annotated[
+            RoleTrackerRulesRepository,
+            Depends(get_role_tracker_rules_repository)
+        ]
+):
+    return await import_sprint_task_from_tracker_for_user(
+        request=request,
+        jira_http_client=jira_http_client,
+        users_repository=users_repository,
+        sprints_repository=sprints_repository,
+        projects_repository=projects_repository,
+        sprint_tasks_repository=sprint_tasks_repository,
+        role_tracker_rules_repository=role_tracker_rules_repository
+    )
+
+
+@sprint_tasks_router.post('/import-from-tracker-for-users', response_model=GetSprintTasksResponseSchema)
+async def import_sprint_tasks_from_tracker_for_users_view(
+        request: ImportSprintTasksFromTrackerForUsersRequestSchema,
         jira_http_client: Annotated[JiraHTTPClient, Depends(get_jira_http_client)],
         sprints_repository: Annotated[SprintsRepository, Depends(get_sprints_repository)],
         projects_repository: Annotated[ProjectsRepository, Depends(get_projects_repository)],
@@ -82,7 +108,7 @@ async def import_sprint_tasks_from_tracker_view(
             Depends(get_role_tracker_rules_repository)
         ]
 ):
-    return await import_sprint_tasks_from_tracker(
+    return await import_sprint_tasks_from_tracker_for_users(
         request=request,
         jira_http_client=jira_http_client,
         sprints_repository=sprints_repository,
@@ -92,11 +118,11 @@ async def import_sprint_tasks_from_tracker_view(
     )
 
 
-@sprint_tasks_router.post('/import-from-tracker-by-user', response_model=GetSprintTaskResponseSchema)
-async def import_sprint_tasks_from_tracker_by_user_view(
-        request: ImportSprintTasksFromTrackerByUserRequestSchema,
+@sprint_tasks_router.post('/import-from-tracker-for-sprint', response_model=GetSprintTasksResponseSchema)
+async def import_sprint_tasks_from_tracker_for_sprint_view(
+        request: ImportSprintTasksFromTrackerForSprintRequestSchema,
         jira_http_client: Annotated[JiraHTTPClient, Depends(get_jira_http_client)],
-        users_repository: Annotated[UsersRepository, Depends(get_users_repository)],
+        sprints_repository: Annotated[SprintsRepository, Depends(get_sprints_repository)],
         projects_repository: Annotated[ProjectsRepository, Depends(get_projects_repository)],
         sprint_tasks_repository: Annotated[SprintTasksRepository, Depends(get_sprint_tasks_repository)],
         role_tracker_rules_repository: Annotated[
@@ -104,10 +130,10 @@ async def import_sprint_tasks_from_tracker_by_user_view(
             Depends(get_role_tracker_rules_repository)
         ]
 ):
-    return await import_sprint_tasks_from_tracker_by_user(
+    return await import_sprint_tasks_from_tracker_for_sprint(
         request=request,
         jira_http_client=jira_http_client,
-        users_repository=users_repository,
+        sprints_repository=sprints_repository,
         projects_repository=projects_repository,
         sprint_tasks_repository=sprint_tasks_repository,
         role_tracker_rules_repository=role_tracker_rules_repository

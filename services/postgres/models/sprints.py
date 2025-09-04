@@ -75,5 +75,3 @@ class SprintsModel(BaseModel):
                 delete(sprint_users_table)
                 .where(sprint_users_table.c.sprint_id == sprint_id)
             )
-
-        await session.commit()

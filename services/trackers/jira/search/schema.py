@@ -10,12 +10,13 @@ class JiraSearchRequestSchema(BaseModel):
     jql: str
     fields: list[JiraIssueField] | None = None
     expand: list[str] | None = None
-    start_at: int = Field(default=0, alias="startAt")
+    properties: list[str] | None = None
     max_results: int = Field(default=100, alias="maxResults")
+    fields_by_keys: bool | None = Field(default=None, alias="fieldsByKeys")
+    next_page_token: str | None = Field(default=None, alias="nextPageToken")
 
 
 class JiraSearchResponseSchema(BaseModel):
-    total: int
     issues: list[JiraIssueSchema]
-    start_at: int = Field(alias="startAt")
-    max_results: int = Field(alias="maxResults")
+    is_last: bool = Field(alias="isLast")
+    next_page_token: str | None = Field(default=None, alias="nextPageToken")

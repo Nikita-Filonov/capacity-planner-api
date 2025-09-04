@@ -1,14 +1,14 @@
 from typing import Any
 
-from httpx import AsyncClient, Response
+from httpx import AsyncClient, Response, QueryParams
 
 
 class HTTPClient:
     def __init__(self, client: AsyncClient) -> None:
         self.client = client
 
-    async def get(self, url: str) -> Response:
-        return await self.client.get(url=url)
+    async def get(self, url: str, query: QueryParams | None = None) -> Response:
+        return await self.client.get(url=url, params=query)
 
     async def put(self, url: str, json: Any | None = None) -> Response:
         return await self.client.put(url=url, json=json)

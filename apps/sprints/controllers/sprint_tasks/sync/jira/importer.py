@@ -1,6 +1,5 @@
 from typing import Sequence
 
-from apps.roles.constants.tracker_field_type import TrackerFieldType
 from apps.sprints.schema.sprint_tasks.sync import (
     ImportSprintTasksFromTrackerRequestSchema,
     ImportSprintTasksFromTrackerByUserRequestSchema,
@@ -27,20 +26,18 @@ async def import_sprint_tasks_from_jira(
     sprint = await sprints_repository.get_by_id_with_users(request.sprint_id)
 
     for user in sprint.users:
-        assignee_rule = await role_tracker_rules_repository.get(
+        assignee_rule = await role_tracker_rules_repository.get_jira_assignee(
             role_id=user.role_id,
-            tracker=Tracker.JIRA,
-            tracker_field_type=TrackerFieldType.ASSIGNEE,
             tracker_project_id=issue.project_id,
             tracker_issue_type_id=issue.issue_type_id
         )
+        if assignee_rule is None:
+            continue
 
         issue_assignee = issue.get_user_field_or_none(assignee_rule.tracker_field_id)
         if issue_assignee and (issue_assignee.account_id == user.jira_account_id):
-            estimate_rule = await role_tracker_rules_repository.get(
+            estimate_rule = await role_tracker_rules_repository.get_jira_estimate(
                 role_id=user.role_id,
-                tracker=Tracker.JIRA,
-                tracker_field_type=TrackerFieldType.ESTIMATE,
                 tracker_project_id=issue.project_id,
                 tracker_issue_type_id=issue.issue_type_id
             )
@@ -69,10 +66,8 @@ async def import_sprint_tasks_from_jira_by_user(
     user = await users_repository.get_by_id(request.user_id)
     issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
 
-    estimate_rule = await role_tracker_rules_repository.get(
+    estimate_rule = await role_tracker_rules_repository.get_jira_estimate(
         role_id=user.role_id,
-        tracker=Tracker.JIRA,
-        tracker_field_type=TrackerFieldType.ESTIMATE,
         tracker_project_id=issue.project_id,
         tracker_issue_type_id=issue.issue_type_id
     )

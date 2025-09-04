@@ -3,8 +3,7 @@ from typing import Self
 from fastapi import Query
 from pydantic import Field
 
-from apps.roles.constants.tracker_field_type import TrackerFieldType
-from libs.constants.tracker import Tracker
+from libs.constants.tracker import Tracker, TrackerFieldType
 from libs.schema.base import BaseSchema
 from libs.schema.query import QuerySchema
 

@@ -1,8 +1,6 @@
 from typing import Sequence
 
-from apps.roles.constants.tracker_field_type import TrackerFieldType
 from apps.sprints.schema.sprint_tasks.sync import PullSprintTasksFromTrackerRequestSchema
-from libs.constants.tracker import Tracker
 from services.postgres.models import SprintTasksModel, RoleTrackerRulesModel
 from services.postgres.repositories.role_tracker_rules import RoleTrackerRulesRepository
 from services.postgres.repositories.sprint_tasks import SprintTasksRepository, UpdateSprintTaskDict
@@ -53,17 +51,13 @@ async def pull_sprint_tasks_from_jira(
     for task in tasks:
         jira_issue = await jira_http_client.issues.get_issue(task.key)
 
-        assignee_rule = await role_tracker_rules_repository.get(
+        assignee_rule = await role_tracker_rules_repository.get_jira_assignee(
             role_id=task.user.role_id,
-            tracker=Tracker.JIRA,
-            tracker_field_type=TrackerFieldType.ASSIGNEE,
             tracker_project_id=jira_issue.project_id,
             tracker_issue_type_id=jira_issue.issue_type_id
         )
-        estimate_rule = await role_tracker_rules_repository.get(
+        estimate_rule = await role_tracker_rules_repository.get_jira_estimate(
             role_id=task.user.role_id,
-            tracker=Tracker.JIRA,
-            tracker_field_type=TrackerFieldType.ESTIMATE,
             tracker_project_id=jira_issue.project_id,
             tracker_issue_type_id=jira_issue.issue_type_id
         )

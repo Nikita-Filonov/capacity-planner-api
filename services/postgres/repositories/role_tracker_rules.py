@@ -3,6 +3,7 @@ from typing import Annotated, Sequence
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from libs.constants.tracker import Tracker, TrackerFieldType
 from libs.postgres.repository import BasePostgresRepository
 from services.postgres.client import get_postgres_session
 from services.postgres.models import RoleTrackerRulesModel
@@ -28,6 +29,34 @@ class RoleTrackerRulesRepository(BasePostgresRepository):
                 self.model.tracker_project_id == tracker_project_id,
                 self.model.tracker_issue_type_id == tracker_issue_type_id
             )
+        )
+
+    async def get_jira_assignee(
+            self,
+            role_id: int,
+            tracker_project_id: str,
+            tracker_issue_type_id: str
+    ) -> RoleTrackerRulesModel | None:
+        return await self.get(
+            role_id=role_id,
+            tracker=Tracker.JIRA,
+            tracker_field_type=TrackerFieldType.ASSIGNEE,
+            tracker_project_id=tracker_project_id,
+            tracker_issue_type_id=tracker_issue_type_id
+        )
+
+    async def get_jira_estimate(
+            self,
+            role_id: int,
+            tracker_project_id: str,
+            tracker_issue_type_id: str
+    ) -> RoleTrackerRulesModel | None:
+        return await self.get(
+            role_id=role_id,
+            tracker=Tracker.JIRA,
+            tracker_field_type=TrackerFieldType.ESTIMATE,
+            tracker_project_id=tracker_project_id,
+            tracker_issue_type_id=tracker_issue_type_id
         )
 
     async def get_by_id(self, role_tracker_rule_id: int) -> RoleTrackerRulesModel | None:

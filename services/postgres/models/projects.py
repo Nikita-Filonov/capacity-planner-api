@@ -10,3 +10,4 @@ class ProjectsModel(BaseModel):
     id: Mapped[int] = Column(Integer, nullable=False, primary_key=True, autoincrement=True)
     name: Mapped[str] = Column(String(100), nullable=False)
     tracker: Mapped[str] = Column(String(50), nullable=False)
+    tracker_project_id: Mapped[str] = Column(String(20), nullable=False)

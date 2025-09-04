@@ -18,6 +18,4 @@ class DeleteModel(AbstractModel):
     ) -> None:
         query = delete(cls).filter_by(**kwargs)
         query = await build_query(query, clause_filter=clause_filter)
-
         await session.execute(query)
-        await session.commit()

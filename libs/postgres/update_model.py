@@ -19,9 +19,7 @@ class UpdateModel(AbstractModel):
     ) -> Self | None:
         query = cls.__table__.update().values(**kwargs).returning(cls)
         query = await build_query(query, clause_filter=clause_filter)
-
         result = await session.execute(query)
-        await session.commit()
 
         if result := result.mappings().first():
             return cls(**result)

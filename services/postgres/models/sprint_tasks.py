@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import Column, String, Boolean, Integer, Float, ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, relationship
 
 from services.postgres.models.base import BaseModel
@@ -17,6 +17,12 @@ class SprintTasksModel(BaseModel):
     units: Mapped[str] = Column(String(20), nullable=False)
     tracker: Mapped[str] = Column(String(50), nullable=False)
     estimate: Mapped[float] = Column(Float, nullable=False)
+    important: Mapped[bool] = Column(
+        Boolean,
+        default=False,
+        nullable=False,
+        server_default="false"
+    )
 
     user: Mapped["UsersModel"] = relationship("UsersModel", back_populates="tasks")
     user_id: Mapped[int] = Column(

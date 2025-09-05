@@ -57,7 +57,8 @@ async def create_or_update_sprint_task_from_jira(
                 tracker=Tracker.JIRA,
                 user_id=user.id,
                 estimate=issue_estimate,
-                sprint_id=sprint.id
+                sprint_id=sprint.id,
+                important=False
             )
         )
     except sqlalchemy.exc.IntegrityError:

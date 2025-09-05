@@ -16,12 +16,14 @@ class CreateSprintTaskDict(TypedDict):
     user_id: int
     estimate: float
     sprint_id: int
+    important: bool
 
 
 class UpdateSprintTaskDict(TypedDict, total=False):
     key: str
     user_id: int
     estimate: float
+    important: bool
 
 
 class SprintTasksRepository(BasePostgresRepository):

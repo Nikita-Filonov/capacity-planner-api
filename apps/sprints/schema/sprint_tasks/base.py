@@ -18,6 +18,7 @@ class SprintTaskSchema(BaseSchema):
     user_id: int
     estimate: float
     sprint_id: int
+    important: bool
 
     @computed_field
     @property
@@ -32,11 +33,13 @@ class CreateSprintTaskRequestSchema(BaseSchema):
     user_id: int
     estimate: float = Field(ge=1)
     sprint_id: int
+    important: bool
 
 
 class UpdateSprintTaskRequestSchema(BaseSchema):
     key: str | None = Field(default=None, min_length=1, max_length=100)
     estimate: float | None = Field(ge=1, default=None)
+    important: bool | None = None
 
 
 class GetSprintTaskResponseSchema(BaseSchema):

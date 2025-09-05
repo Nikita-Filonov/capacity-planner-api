@@ -20,7 +20,8 @@ async def clone_sprint_tasks(
                 tracker=source_sprint_task.tracker,
                 user_id=request.destination_user_id,
                 estimate=source_sprint_task.estimate,
-                sprint_id=request.destination_sprint_id
+                sprint_id=request.destination_sprint_id,
+                important=source_sprint_task.important
             )
         )
 

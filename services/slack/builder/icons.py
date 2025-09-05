@@ -10,6 +10,7 @@ class SlackIcon(StrEnum):
     # symbols / UI
     PIN = "📌"
     BOX = "📦"
+    STAR = "⭐"
     CHART = "📊"
     CLOCK = "🕒"
     LABEL = "🏷"

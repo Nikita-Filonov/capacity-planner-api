@@ -27,6 +27,24 @@ class UpdateSprintTaskDict(TypedDict, total=False):
 class SprintTasksRepository(BasePostgresRepository):
     model = SprintTasksModel
 
+    async def get(
+            self,
+            key: str,
+            tracker: Tracker,
+            user_id: int,
+            sprint_id: int,
+    ):
+        async with self.session_read() as session:
+            return await self.model.get(
+                session,
+                clause_filter=(
+                    self.model.key == key,
+                    self.model.tracker == tracker,
+                    self.model.user_id == user_id,
+                    self.model.sprint_id == sprint_id
+                )
+            )
+
     async def filter(
             self,
             user_id: int | None = None,

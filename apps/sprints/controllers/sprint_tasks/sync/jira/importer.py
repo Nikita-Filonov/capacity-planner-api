@@ -1,5 +1,8 @@
 from typing import Sequence
 
+import asyncpg
+import sqlalchemy.exc
+
 from apps.sprints.schema.sprint_tasks.sync import (
     ImportSprintTaskFromTrackerForUserRequestSchema,
     ImportSprintTasksFromTrackerForUsersRequestSchema,
@@ -10,7 +13,8 @@ from libs.constants.time_unit import TimeUnit
 from libs.constants.tracker import Tracker
 from services.postgres.models import SprintTasksModel, ProjectsModel, UsersModel, SprintsModel
 from services.postgres.repositories.role_tracker_rules import RoleTrackerRulesRepository
-from services.postgres.repositories.sprint_tasks import SprintTasksRepository, CreateSprintTaskDict
+from services.postgres.repositories.sprint_tasks import SprintTasksRepository, CreateSprintTaskDict, \
+    UpdateSprintTaskDict
 from services.postgres.repositories.sprints import SprintsRepository
 from services.postgres.repositories.users import UsersRepository
 from services.trackers.jira.client import JiraHTTPClient
@@ -18,7 +22,7 @@ from services.trackers.jira.schema import JiraIssueSchema
 from services.trackers.jira.tools import get_jira_key
 
 
-async def create_sprint_task_from_jira_core(
+async def create_or_update_sprint_task_from_jira(
         user: UsersModel,
         sprint: SprintsModel,
         jira_issue: JiraIssueSchema,
@@ -30,26 +34,46 @@ async def create_sprint_task_from_jira_core(
         tracker_project_id=jira_issue.project_id,
         tracker_issue_type_id=jira_issue.issue_type_id
     )
-    if assignee_rule is None:
+    estimate_rule = await role_tracker_rules_repository.get_jira_estimate(
+        role_id=user.role_id,
+        tracker_project_id=jira_issue.project_id,
+        tracker_issue_type_id=jira_issue.issue_type_id
+    )
+    if (assignee_rule is None) or (estimate_rule is None):
         return
 
     issue_assignee = jira_issue.get_user_field_or_none(assignee_rule.tracker_field_id)
-    if issue_assignee and (issue_assignee.account_id == user.jira_account_id):
-        estimate_rule = await role_tracker_rules_repository.get_jira_estimate(
-            role_id=user.role_id,
-            tracker_project_id=jira_issue.project_id,
-            tracker_issue_type_id=jira_issue.issue_type_id
-        )
+    issue_estimate = jira_issue.get_float_field_or_none(estimate_rule.tracker_field_id)
+    if (issue_assignee is None) or (issue_estimate is None):
+        return
 
+    if issue_assignee.account_id != user.jira_account_id:
+        return
+
+    try:
         return await sprint_tasks_repository.create(
             CreateSprintTaskDict(
                 key=jira_issue.key,
                 units=TimeUnit.HOURS,
                 tracker=Tracker.JIRA,
                 user_id=user.id,
-                estimate=jira_issue.get_float_field(estimate_rule.tracker_field_id),
+                estimate=issue_estimate,
                 sprint_id=sprint.id
             )
+        )
+    except sqlalchemy.exc.IntegrityError as error:
+        if not isinstance(error.orig, asyncpg.UniqueViolationError):
+            raise
+
+        task = await sprint_tasks_repository.get(
+            key=jira_issue.key,
+            tracker=Tracker.JIRA,
+            user_id=user.id,
+            sprint_id=sprint.id
+        )
+        return await sprint_tasks_repository.update(
+            data=UpdateSprintTaskDict(estimate=issue_estimate),
+            sprint_task_id=task.id
         )
 
 
@@ -75,7 +99,7 @@ async def import_sprint_tasks_from_jira_for_sprint(
     )
 
     await bounded_gather([
-        create_sprint_task_from_jira_core(
+        create_or_update_sprint_task_from_jira(
             user=user,
             sprint=sprint,
             jira_issue=jira_issue,
@@ -100,7 +124,7 @@ async def import_sprint_tasks_from_jira_for_users(
     jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
 
     await bounded_gather([
-        create_sprint_task_from_jira_core(
+        create_or_update_sprint_task_from_jira(
             user=user,
             sprint=sprint,
             jira_issue=jira_issue,
@@ -125,7 +149,7 @@ async def import_sprint_task_from_jira_for_user(
     sprint = await sprints_repository.get_by_id_with_users(request.sprint_id)
     jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
 
-    return await create_sprint_task_from_jira_core(
+    return await create_or_update_sprint_task_from_jira(
         user=user,
         sprint=sprint,
         jira_issue=jira_issue,

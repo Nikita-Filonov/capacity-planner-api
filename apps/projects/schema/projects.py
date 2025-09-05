@@ -8,6 +8,7 @@ class ProjectSchema(BaseSchema):
     id: int
     name: str
     tracker: Tracker
+    tracker_project_id: str
 
 
 class GetProjectResponseSchema(BaseSchema):
@@ -21,8 +22,10 @@ class GetProjectsResponseSchema(BaseSchema):
 class CreateProjectRequestSchema(BaseSchema):
     name: str = Field(min_length=1, max_length=100)
     tracker: Tracker
+    tracker_project_id: str = Field(min_length=1, max_length=20)
 
 
 class UpdateProjectRequestSchema(BaseSchema):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     tracker: Tracker | None = None
+    tracker_project_id: str | None = Field(default=None, min_length=1, max_length=20)

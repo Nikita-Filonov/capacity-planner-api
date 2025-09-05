@@ -1,6 +1,5 @@
 from typing import Sequence
 
-import asyncpg
 import sqlalchemy.exc
 
 from apps.sprints.schema.sprint_tasks.sync import (
@@ -61,10 +60,7 @@ async def create_or_update_sprint_task_from_jira(
                 sprint_id=sprint.id
             )
         )
-    except sqlalchemy.exc.IntegrityError as error:
-        if not isinstance(error.orig, asyncpg.UniqueViolationError):
-            raise
-
+    except sqlalchemy.exc.IntegrityError:
         task = await sprint_tasks_repository.get(
             key=jira_issue.key,
             tracker=Tracker.JIRA,

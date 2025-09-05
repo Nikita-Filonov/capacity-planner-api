@@ -186,9 +186,15 @@ async def push_sprint_tasks_to_tracker_view(
 async def update_sprint_task_view(
         sprint_task_id: int,
         request: UpdateSprintTaskRequestSchema,
+        users_repository: Annotated[UsersRepository, Depends(get_users_repository)],
         sprint_tasks_repository: Annotated[SprintTasksRepository, Depends(get_sprint_tasks_repository)]
 ):
-    return await update_sprint_task(sprint_task_id, request, sprint_tasks_repository)
+    return await update_sprint_task(
+        request=request,
+        sprint_task_id=sprint_task_id,
+        users_repository=users_repository,
+        sprint_tasks_repository=sprint_tasks_repository
+    )
 
 
 @sprint_tasks_router.delete('/{sprint_task_id}')

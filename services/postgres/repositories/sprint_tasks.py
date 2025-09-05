@@ -47,6 +47,14 @@ class SprintTasksRepository(BasePostgresRepository):
                 )
             )
 
+    async def get_by_id_with_user(self, sprint_task_id: int) -> SprintTasksModel | None:
+        async with self.session_read() as session:
+            return await self.model.get(
+                session,
+                options=(selectinload(SprintTasksModel.user),),
+                clause_filter=(self.model.id == sprint_task_id,)
+            )
+
     async def filter(
             self,
             user_id: int | None = None,

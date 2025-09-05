@@ -38,6 +38,7 @@ class CreateSprintTaskRequestSchema(BaseSchema):
 
 class UpdateSprintTaskRequestSchema(BaseSchema):
     key: str | None = Field(default=None, min_length=1, max_length=100)
+    user_id: int | None = None
     estimate: float | None = Field(ge=1, default=None)
     important: bool | None = None
 

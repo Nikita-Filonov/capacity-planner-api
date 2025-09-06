@@ -17,13 +17,13 @@ class FullRoleSchema(SimpleRoleSchema):
 
 class CreateRoleRequestSchema(BaseSchema):
     name: str = Field(min_length=1, max_length=50)
-    hours_per_day: int
+    hours_per_day: int = Field(ge=1, le=24)
     adjustment_hours_per_sprint: int
 
 
 class UpdateRoleRequestSchema(BaseSchema):
     name: str | None = Field(default=None, min_length=1, max_length=50)
-    hours_per_day: int | None = None
+    hours_per_day: int | None = Field(ge=1, le=24, default=None)
     adjustment_hours_per_sprint: int | None
 
 

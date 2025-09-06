@@ -7,4 +7,4 @@ def build_tracker_task_url(key: str, tracker: Tracker) -> str:
         case Tracker.JIRA:
             return f"{settings.jira.api_url}browse/{key}"
         case _:
-            raise ValueError(f'Build task URL for "tracker" is not supported')
+            raise ValueError(f'Build task URL for "{tracker}" is not supported')

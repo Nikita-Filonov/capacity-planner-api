@@ -1,9 +1,30 @@
 from typing import Sequence
 
+from libs.cache.client import CacheClient
+from libs.cache.tools import build_cache_key
 from libs.constants.tracker import Tracker, TrackerFieldType
 from libs.postgres.repository import BasePostgresRepository
 from services.postgres.client import postgres_session_factory
 from services.postgres.models import RoleTrackerRulesModel
+
+cache = CacheClient(ttl=60 * 30, none_ttl=60 * 3)
+
+
+def build_role_tracker_rule_cache_key(
+        role_id: int,
+        tracker: Tracker,
+        tracker_field_type: str,
+        tracker_project_id: str,
+        tracker_issue_type_id: str
+) -> str:
+    return build_cache_key([
+        "role_tracker_rules",
+        role_id,
+        tracker,
+        tracker_field_type,
+        tracker_project_id,
+        tracker_issue_type_id
+    ])
 
 
 class RoleTrackerRulesRepository(BasePostgresRepository):
@@ -17,17 +38,28 @@ class RoleTrackerRulesRepository(BasePostgresRepository):
             tracker_project_id: str,
             tracker_issue_type_id: str
     ) -> RoleTrackerRulesModel | None:
-        async with self.session_read() as session:
-            return await self.model.get(
-                session,
-                clause_filter=(
-                    self.model.role_id == role_id,
-                    self.model.tracker == tracker,
-                    self.model.tracker_field_type == tracker_field_type,
-                    self.model.tracker_project_id == tracker_project_id,
-                    self.model.tracker_issue_type_id == tracker_issue_type_id
+        async def loader() -> RoleTrackerRulesModel | None:
+            async with self.session_read() as session:
+                return await self.model.get(
+                    session,
+                    clause_filter=(
+                        self.model.role_id == role_id,
+                        self.model.tracker == tracker,
+                        self.model.tracker_field_type == tracker_field_type,
+                        self.model.tracker_project_id == tracker_project_id,
+                        self.model.tracker_issue_type_id == tracker_issue_type_id,
+                    ),
                 )
-            )
+
+        cache_key = build_role_tracker_rule_cache_key(
+            role_id=role_id,
+            tracker=tracker,
+            tracker_field_type=tracker_field_type,
+            tracker_project_id=tracker_project_id,
+            tracker_issue_type_id=tracker_issue_type_id
+        )
+
+        return await cache.get_or_set(cache_key, loader)
 
     async def get_jira_assignee(
             self,
@@ -101,16 +133,49 @@ class RoleTrackerRulesRepository(BasePostgresRepository):
 
     async def create(self, data: dict) -> RoleTrackerRulesModel:
         async with self.session_write() as session:
-            return await self.model.create(session, **data)
+            result = await self.model.create(session, **data)
+
+        cache_key = build_role_tracker_rule_cache_key(
+            role_id=result.role_id,
+            tracker=result.tracker,
+            tracker_field_type=result.tracker_field_type,
+            tracker_project_id=result.tracker_project_id,
+            tracker_issue_type_id=result.tracker_issue_type_id
+        )
+        cache.set_now(cache_key, result)
+
+        return result
 
     async def update(self, role_tracker_rule_id: int, data: dict) -> RoleTrackerRulesModel:
         async with self.session_write() as session:
-            return await self.model.update(
+            result = await self.model.update(
                 session, clause_filter=(self.model.id == role_tracker_rule_id,), **data
             )
 
+        cache_key = build_role_tracker_rule_cache_key(
+            role_id=result.role_id,
+            tracker=result.tracker,
+            tracker_field_type=result.tracker_field_type,
+            tracker_project_id=result.tracker_project_id,
+            tracker_issue_type_id=result.tracker_issue_type_id
+        )
+        cache.set_now(cache_key, result)
+
+        return result
+
     async def delete(self, role_tracker_rule_id: int):
         async with self.session_write() as session:
+            result = await self.get_by_id(role_tracker_rule_id)
+            if result:
+                cache_key = build_role_tracker_rule_cache_key(
+                    role_id=result.role_id,
+                    tracker=result.tracker,
+                    tracker_field_type=result.tracker_field_type,
+                    tracker_project_id=result.tracker_project_id,
+                    tracker_issue_type_id=result.tracker_issue_type_id
+                )
+                cache.delete(cache_key)
+
             await self.model.delete(
                 session, clause_filter=(self.model.id == role_tracker_rule_id,)
             )

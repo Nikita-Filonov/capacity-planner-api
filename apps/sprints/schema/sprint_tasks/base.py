@@ -31,7 +31,7 @@ class CreateSprintTaskRequestSchema(BaseSchema):
     units: TimeUnit = TimeUnit.HOURS
     tracker: Tracker = Tracker.JIRA
     user_id: int
-    estimate: float = Field(ge=1)
+    estimate: float = Field(gt=0)
     sprint_id: int
     important: bool
 
@@ -39,7 +39,7 @@ class CreateSprintTaskRequestSchema(BaseSchema):
 class UpdateSprintTaskRequestSchema(BaseSchema):
     key: str | None = Field(default=None, min_length=1, max_length=100)
     user_id: int | None = None
-    estimate: float | None = Field(ge=1, default=None)
+    estimate: float | None = Field(gt=0, default=None)
     important: bool | None = None
 
 

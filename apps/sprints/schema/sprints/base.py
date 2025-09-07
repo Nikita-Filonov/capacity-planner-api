@@ -2,7 +2,7 @@ from datetime import date
 from typing import Self
 
 from fastapi import Query
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from apps.users.schema.users import SimpleUserSchema, FullUserSchema
 from libs.schema.base import BaseSchema
@@ -28,11 +28,25 @@ class CreateSprintRequestSchema(BaseSchema):
     start_date: date
     project_id: int
 
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if self.start_date > self.end_date:
+            raise ValueError("Start date must be before or equal to end date")
+
+        return self
+
 
 class UpdateSprintRequestSchema(BaseSchema):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     end_date: date | None = None
     start_date: date | None = None
+
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if (self.start_date and self.end_date) and (self.start_date > self.end_date):
+            raise ValueError("Start date must be before or equal to end date")
+
+        return self
 
 
 class GetSprintResponseSchema(BaseSchema):

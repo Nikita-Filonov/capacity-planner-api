@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+
 from apps.sprints.controllers.sprint_tasks.sync.jira.importer import (
     import_sprint_task_from_jira_for_user,
     import_sprint_tasks_from_jira_for_users,
@@ -48,7 +50,16 @@ async def import_sprint_task_from_tracker_for_user(
                 role_tracker_rules_repository=role_tracker_rules_repository
             )
         case _:
-            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+            raise HTTPException(
+                detail=f'Unsupported project tracker "{project.tracker}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+    if not task:
+        raise HTTPException(
+            detail="Task not found or not accessible for the user",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     return GetSprintTaskResponseSchema(task=SprintTaskSchema.model_validate(task))
 
@@ -73,7 +84,10 @@ async def import_sprint_tasks_from_tracker_for_users(
                 role_tracker_rules_repository=role_tracker_rules_repository
             )
         case _:
-            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+            raise HTTPException(
+                detail=f'Unsupported project tracker "{project.tracker}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
 
     return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])
 
@@ -99,7 +113,10 @@ async def import_sprint_tasks_from_tracker_for_sprint(
                 role_tracker_rules_repository=role_tracker_rules_repository
             )
         case _:
-            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+            raise HTTPException(
+                detail=f'Unsupported project tracker "{project.tracker}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
 
     return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])
 
@@ -124,7 +141,10 @@ async def pull_sprint_tasks_from_tracker(
                 role_tracker_rules_repository=role_tracker_rules_repository
             )
         case _:
-            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+            raise HTTPException(
+                detail=f'Unsupported project tracker "{project.tracker}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
 
     return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])
 
@@ -147,6 +167,9 @@ async def push_sprint_tasks_to_tracker(
                 role_tracker_rules_repository=role_tracker_rules_repository
             )
         case _:
-            raise ValueError(f'Unsupported project tracker "{project.tracker}"')
+            raise HTTPException(
+                detail=f'Unsupported project tracker "{project.tracker}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
 
     return GetSprintTasksResponseSchema(tasks=[SprintTaskSchema.model_validate(task) for task in tasks])

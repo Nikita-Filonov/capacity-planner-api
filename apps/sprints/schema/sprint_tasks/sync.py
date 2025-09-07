@@ -1,4 +1,11 @@
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
+
 from libs.schema.base import BaseSchema
+from services.trackers.tools import validate_tracker_task_ref
+
+TaskRef = Annotated[str, AfterValidator(validate_tracker_task_ref)]
 
 
 class ImportSprintTasksFromTrackerForSprintRequestSchema(BaseSchema):
@@ -9,7 +16,7 @@ class ImportSprintTasksFromTrackerForSprintRequestSchema(BaseSchema):
 class ImportSprintTasksFromTrackerForUsersRequestSchema(
     ImportSprintTasksFromTrackerForSprintRequestSchema
 ):
-    task_ref: str
+    task_ref: TaskRef = Field(min_length=1, max_length=300)
 
 
 class ImportSprintTaskFromTrackerForUserRequestSchema(

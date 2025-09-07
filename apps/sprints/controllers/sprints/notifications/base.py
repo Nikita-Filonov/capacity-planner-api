@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+
 from apps.sprints.controllers.sprints.notifications.slack import publish_sprint_capacity_report_to_slack
 from apps.sprints.schema.sprints.notifications import PublishSprintCapacityReportRequestSchema
 from libs.constants.notification_channel import NotificationChannel
@@ -28,4 +30,7 @@ async def publish_sprint_capacity_report(
                 project_settings_repository=project_settings_repository
             )
         case _:
-            raise ValueError(f'Unsupported notification channel "{request.channel}"')
+            raise HTTPException(
+                detail=f'Unsupported notification channel "{request.channel}"',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )

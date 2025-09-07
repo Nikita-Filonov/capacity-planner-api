@@ -1,6 +1,7 @@
 from typing import Sequence
 
 import sqlalchemy.exc
+from fastapi import HTTPException, status
 
 from apps.sprints.schema.sprint_tasks.sync import (
     ImportSprintTaskFromTrackerForUserRequestSchema,
@@ -17,6 +18,7 @@ from services.postgres.repositories.sprint_tasks import SprintTasksRepository, C
 from services.postgres.repositories.sprints import SprintsRepository
 from services.postgres.repositories.users import UsersRepository
 from services.trackers.jira.client import JiraHTTPClient
+from services.trackers.jira.issues.client import JiraIssuesHTTPClientError
 from services.trackers.jira.schema import JiraIssueSchema
 from services.trackers.jira.tools import get_jira_key
 
@@ -118,7 +120,14 @@ async def import_sprint_tasks_from_jira_for_users(
         role_tracker_rules_repository: RoleTrackerRulesRepository
 ) -> Sequence[SprintTasksModel]:
     sprint = await sprints_repository.get_by_id_with_users(request.sprint_id)
-    jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
+
+    try:
+        jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
+    except JiraIssuesHTTPClientError:
+        raise HTTPException(
+            detail=f'Jira issue "{request.task_ref}" not found or not accessible',
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     await bounded_gather([
         create_or_update_sprint_task_from_jira(
@@ -144,7 +153,14 @@ async def import_sprint_task_from_jira_for_user(
 ) -> SprintTasksModel:
     user = await users_repository.get_by_id(request.user_id)
     sprint = await sprints_repository.get_by_id_with_users(request.sprint_id)
-    jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
+
+    try:
+        jira_issue = await jira_http_client.issues.get_issue(get_jira_key(request.task_ref))
+    except JiraIssuesHTTPClientError:
+        raise HTTPException(
+            detail=f'Jira issue "{request.task_ref}" not found or not accessible',
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     return await create_or_update_sprint_task_from_jira(
         user=user,

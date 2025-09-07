@@ -26,6 +26,18 @@ async def create_sprint_task(
         request: CreateSprintTaskRequestSchema,
         sprint_tasks_repository: SprintTasksRepository
 ) -> GetSprintTaskResponseSchema:
+    task = await sprint_tasks_repository.get(
+        key=request.key,
+        tracker=request.tracker,
+        user_id=request.user_id,
+        sprint_id=request.sprint_id
+    )
+    if task:
+        raise HTTPException(
+            detail=f'Sprint task "{request.key}" already exists for this user',
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
     task = await sprint_tasks_repository.create(request.model_dump())
     return GetSprintTaskResponseSchema(task=SprintTaskSchema.model_validate(task))
 

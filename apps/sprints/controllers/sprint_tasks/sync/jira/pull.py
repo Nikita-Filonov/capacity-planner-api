@@ -1,5 +1,7 @@
 from typing import Sequence
 
+from fastapi import HTTPException, status
+
 from apps.sprints.schema.sprint_tasks.sync import PullSprintTasksFromTrackerRequestSchema
 from libs.asynchronous.gather import bounded_gather
 from services.postgres.models import SprintTasksModel
@@ -7,6 +9,7 @@ from services.postgres.repositories.role_tracker_rules import RoleTrackerRulesRe
 from services.postgres.repositories.sprint_tasks import SprintTasksRepository, UpdateSprintTaskDict
 from services.postgres.repositories.users import UsersRepository
 from services.trackers.jira.client import JiraHTTPClient
+from services.trackers.jira.issues.client import JiraIssuesHTTPClientError
 
 
 async def pull_sprint_task_from_jira(
@@ -16,7 +19,13 @@ async def pull_sprint_task_from_jira(
         sprint_tasks_repository: SprintTasksRepository,
         role_tracker_rules_repository: RoleTrackerRulesRepository
 ):
-    jira_issue = await jira_http_client.issues.get_issue(sprint_task.key)
+    try:
+        jira_issue = await jira_http_client.issues.get_issue(sprint_task.key)
+    except JiraIssuesHTTPClientError:
+        raise HTTPException(
+            detail=f'Jira issue "{sprint_task.key}" not found or not accessible',
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     assignee_rule = await role_tracker_rules_repository.get_jira_assignee(
         role_id=sprint_task.user.role_id,

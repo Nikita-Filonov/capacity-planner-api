@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+
 from apps.roles.schema.role_tracker_rules import (
     RoleTrackerRuleSchema,
     GetRoleTrackerRulesQuerySchema,
@@ -31,8 +33,25 @@ async def create_role_tracker_rule(
         request: CreateRoleTrackerRuleRequestSchema,
         role_tracker_rules_repository: RoleTrackerRulesRepository
 ) -> GetRoleTrackerRuleResponseSchema:
-    role = await role_tracker_rules_repository.create(request.model_dump())
-    return GetRoleTrackerRuleResponseSchema(rule=RoleTrackerRuleSchema.model_validate(role))
+    rule = await role_tracker_rules_repository.get(
+        role_id=request.role_id,
+        tracker=request.tracker,
+        tracker_field_type=request.tracker_field_type,
+        tracker_project_id=request.tracker_project_id,
+        tracker_issue_type_id=request.tracker_issue_type_id
+    )
+    if rule:
+        raise HTTPException(
+            detail=(
+                f'Role tracker rule already exists: '
+                f'{request.tracker} → {request.tracker_project_key} → '
+                f'{request.tracker_issue_type_key} → {request.tracker_field_type}'
+            ),
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+    rule = await role_tracker_rules_repository.create(request.model_dump())
+    return GetRoleTrackerRuleResponseSchema(rule=RoleTrackerRuleSchema.model_validate(rule))
 
 
 async def update_role_tracker_rule(

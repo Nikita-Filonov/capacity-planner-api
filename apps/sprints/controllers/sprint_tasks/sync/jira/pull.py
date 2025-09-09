@@ -38,15 +38,17 @@ async def pull_sprint_task_from_jira(
         tracker_issue_type_id=jira_issue.issue_type_id
     )
 
-    if (not assignee_rule) or (not estimate_rule):
+    if (assignee_rule is None) or (estimate_rule is None):
         return
 
-    jira_issue_user = jira_issue.get_user_field_or_none(assignee_rule.tracker_field_id)
-    jira_issue_estimate = jira_issue.get_float_field_or_none(estimate_rule.tracker_field_id)
-    new_user = await users_repository.get_by_jira_account_id(jira_issue_user.account_id)
+    issue_assignee = jira_issue.get_user_field_or_none(assignee_rule.tracker_field_id)
+    issue_estimate = jira_issue.get_float_field_or_none(estimate_rule.tracker_field_id)
+    if (issue_assignee is None) or (issue_estimate is None):
+        return
 
+    new_user = await users_repository.get_by_jira_account_id(issue_assignee.account_id)
     await sprint_tasks_repository.update(
-        data=UpdateSprintTaskDict(user_id=new_user.id, estimate=jira_issue_estimate),
+        data=UpdateSprintTaskDict(user_id=new_user.id, estimate=issue_estimate),
         sprint_task_id=sprint_task.id
     )
 

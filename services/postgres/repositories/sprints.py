@@ -10,10 +10,6 @@ from services.postgres.models import SprintsModel, UsersModel
 class SprintsRepository(BasePostgresRepository):
     model = SprintsModel
 
-    async def get_by_id(self, sprint_id: int) -> SprintsModel | None:
-        async with self.session_read() as session:
-            return await self.model.get(session, clause_filter=(self.model.id == sprint_id,))
-
     async def get_by_id_full(self, sprint_id: int) -> SprintsModel:
         async with self.session_read() as session:
             return await self.model.get(

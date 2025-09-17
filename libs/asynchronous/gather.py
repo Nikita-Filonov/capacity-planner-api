@@ -4,7 +4,7 @@ from typing import Awaitable, Iterable, TypeVar
 T = TypeVar("T")
 
 
-async def bounded_gather(coroutines: Iterable[Awaitable[T]], concurrency: int = 32) -> tuple[T]:
+async def bounded_gather(coroutines: Iterable[Awaitable[T]], concurrency: int = 32) -> tuple[T, ...]:
     sem = asyncio.Semaphore(concurrency)
 
     async def wrap(coro: Awaitable[T]) -> T:

@@ -47,7 +47,8 @@ def format_overload_text(delta: float) -> str:
 
 def format_task_markdown_line(task: SprintTaskSchema) -> str:
     url = build_tracker_task_url(task.key, task.tracker)
-    result = f"• {format_slack_url(url, task.key)} — *{format_estimate(task.estimate)}*"
+    url_text = f"{task.key} {task.name}" if task.name else task.key
+    result = f"• {format_slack_url(url, url_text)} — *{format_estimate(task.estimate)}*"
 
     if task.important:
         result += f" {SlackIcon.STAR}"

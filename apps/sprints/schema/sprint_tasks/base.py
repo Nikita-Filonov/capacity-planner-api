@@ -13,6 +13,7 @@ from services.trackers.tools import build_tracker_task_url
 class SprintTaskSchema(BaseSchema):
     id: int
     key: str
+    name: str | None = None
     units: TimeUnit
     tracker: Tracker
     user_id: int
@@ -28,6 +29,7 @@ class SprintTaskSchema(BaseSchema):
 
 class CreateSprintTaskRequestSchema(BaseSchema):
     key: str = Field(min_length=1, max_length=100)
+    name: str | None = Field(default=None, min_length=1, max_length=300)
     units: TimeUnit = TimeUnit.HOURS
     tracker: Tracker = Tracker.JIRA
     user_id: int
@@ -38,6 +40,7 @@ class CreateSprintTaskRequestSchema(BaseSchema):
 
 class UpdateSprintTaskRequestSchema(BaseSchema):
     key: str | None = Field(default=None, min_length=1, max_length=100)
+    name: str | None = Field(default=None, min_length=1, max_length=300)
     user_id: int | None = None
     estimate: float | None = Field(gt=0, default=None)
     important: bool | None = None

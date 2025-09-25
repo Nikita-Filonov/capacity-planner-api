@@ -16,6 +16,7 @@ async def clone_sprint_tasks(
         await sprint_tasks_repository.create(
             CreateSprintTaskDict(
                 key=source_sprint_task.key,
+                name=source_sprint_task.name,
                 units=source_sprint_task.units,
                 tracker=source_sprint_task.tracker,
                 user_id=request.destination_user_id,

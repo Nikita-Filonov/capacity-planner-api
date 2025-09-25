@@ -11,6 +11,7 @@ from services.postgres.models import SprintTasksModel
 
 class CreateSprintTaskDict(TypedDict):
     key: str
+    name: str | None
     units: TimeUnit
     tracker: Tracker
     user_id: int
@@ -21,6 +22,7 @@ class CreateSprintTaskDict(TypedDict):
 
 class UpdateSprintTaskDict(TypedDict, total=False):
     key: str
+    name: str
     user_id: int
     estimate: float
     important: bool

@@ -71,6 +71,13 @@ class JiraIssueSchema(BaseModel):
 
         return JiraProjectSchema.model_validate(raw)
 
+    def get_summary_field(self) -> str:
+        raw = self.fields.get(JiraIssueField("summary"))
+        if raw is None:
+            raise ValueError('Field "summary" not found or invalid')
+
+        return raw
+
     def get_issue_type_field(self) -> JiraIssueTypeSchema:
         raw = self.fields.get(JiraIssueField("issuetype"))
         if raw is None:

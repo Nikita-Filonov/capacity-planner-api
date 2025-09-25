@@ -14,6 +14,7 @@ class SprintTasksModel(BaseModel):
 
     id: Mapped[int] = Column(Integer, nullable=False, primary_key=True, autoincrement=True)
     key: Mapped[str] = Column(String(100), nullable=False)
+    name: Mapped[str | None] = Column(String(300), nullable=True)
     units: Mapped[str] = Column(String(20), nullable=False)
     tracker: Mapped[str] = Column(String(50), nullable=False)
     estimate: Mapped[float] = Column(Float, nullable=False)
@@ -47,7 +48,7 @@ class SprintTasksModel(BaseModel):
         ForeignKeyConstraint(
             name="fkс_sprint_tasks",
             columns=["sprint_id", "user_id"],
-            ondelete="CASCADE",  # если убрать юзера из спринта → таски удаляются
+            ondelete="CASCADE",
             refcolumns=["sprint_users.sprint_id", "sprint_users.user_id"],
         ),
     )

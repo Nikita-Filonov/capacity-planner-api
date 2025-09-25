@@ -43,6 +43,7 @@ async def create_or_update_sprint_task_from_jira(
     if (assignee_rule is None) or (estimate_rule is None):
         return
 
+    issue_summary = jira_issue.get_summary_field()
     issue_assignee = jira_issue.get_user_field_or_none(assignee_rule.tracker_field_id)
     issue_estimate = jira_issue.get_float_field_or_none(estimate_rule.tracker_field_id)
     if (issue_assignee is None) or (issue_estimate is None):
@@ -55,6 +56,7 @@ async def create_or_update_sprint_task_from_jira(
         return await sprint_tasks_repository.create(
             CreateSprintTaskDict(
                 key=jira_issue.key,
+                name=issue_summary,
                 units=TimeUnit.HOURS,
                 tracker=Tracker.JIRA,
                 user_id=user.id,
@@ -71,7 +73,7 @@ async def create_or_update_sprint_task_from_jira(
             sprint_id=sprint.id
         )
         return await sprint_tasks_repository.update(
-            data=UpdateSprintTaskDict(estimate=issue_estimate),
+            data=UpdateSprintTaskDict(name=issue_summary, estimate=issue_estimate),
             sprint_task_id=task.id
         )
 

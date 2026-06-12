@@ -41,6 +41,10 @@ def get_overload_icon(delta: float) -> SlackIcon:
     return SlackIcon.GREEN_CIRCLE
 
 
+def format_user_title(user: FullUserSchema) -> str:
+    return f"{SlackIcon.USER} {format_slack_mention(user.slack_id)} — *{user.role.name}*"
+
+
 def format_overload_text(delta: float) -> str:
     return f"{format_estimate(delta)} {get_overload_icon(delta)}"
 
@@ -76,21 +80,31 @@ def vacation_overlaps_sprint(vacation: UserVacationSchema, sprint: FullSprintSch
     return get_overlap_days(vacation.start_date, vacation.end_date, sprint.start_date, sprint.end_date) > 0
 
 
-def build_user_block(user: FullUserSchema) -> Block:
+def build_user_tasks_block(tasks: list[SprintTaskSchema]) -> Block:
+    if not tasks:
+        return Block(
+            type=BlockType.SECTION,
+            text=BlockText.build_markdown(f"{SlackIcon.PIN} *Tasks:*\n_No tasks assigned_"),
+        )
+
+    tasks_markdown = "\n".join(format_task_markdown_line(task) for task in tasks)
     return Block(
         type=BlockType.SECTION,
-        text=BlockText.build_markdown(
-            f"{SlackIcon.USER} {format_slack_mention(user.slack_id)} — *{user.role.name}*"
-        ),
+        text=BlockText.build_markdown(f"{SlackIcon.PIN} *Tasks:*\n{tasks_markdown}"),
     )
 
 
-def build_user_tasks_blocks(tasks: list[SprintTaskSchema]) -> list[Block]:
-    if not tasks:
-        return [Block(type=BlockType.SECTION, text=BlockText.build_markdown("_No tasks assigned_"))]
-
-    markdown_text = '\n'.join(format_task_markdown_line(task) for task in tasks)
-    return [Block(type=BlockType.SECTION, text=BlockText.build_markdown(markdown_text))]
+def build_user_capacity_block(user: FullUserSchema, capacity: SprintCapacitySchema) -> Block:
+    return Block(
+        type=BlockType.SECTION,
+        fields=[
+            BlockField.build_markdown(format_user_title(user)),
+            BlockField.build_markdown(f"*Utilization:* {format_percent(capacity.utilization)}"),
+            BlockField.build_markdown(f"*Plan:* {format_estimate(capacity.plan)}"),
+            BlockField.build_markdown(f"*Fact:* {format_estimate(capacity.fact)}"),
+            BlockField.build_markdown(f"*Overload:* {format_overload_text(capacity.delta)}"),
+        ],
+    )
 
 
 def build_footer_blocks() -> list[Block]:
@@ -182,55 +196,45 @@ class SprintCapacityReportBuilder:
             if not user_capacity:
                 continue
 
-            blocks.extend([
-                Block(type=BlockType.DIVIDER),
-                build_user_block(user),
-                Block(
-                    type=BlockType.CONTEXT,
-                    elements=[
-                        BlockElement.build_markdown(f"*Plan:* {format_estimate(user_capacity.plan)}"),
-                        BlockElement.build_markdown(f"*Fact:* {format_estimate(user_capacity.fact)}"),
-                        BlockElement.build_markdown(f"*Overload:* {format_overload_text(user_capacity.delta)}"),
-                        BlockElement.build_markdown(f"*Utilization:* {format_percent(user_capacity.utilization)}"),
-                    ],
-                ),
-                Block(
-                    type=BlockType.SECTION,
-                    text=BlockText.build_markdown(f"{SlackIcon.PIN} *Tasks:*"),
-                ),
-                *build_user_tasks_blocks(self.sprint_tasks_by_user.get(user.id, [])),
-            ])
+            blocks.extend(
+                [
+                    Block(type=BlockType.DIVIDER),
+                    build_user_capacity_block(user, user_capacity),
+                    build_user_tasks_block(self.sprint_tasks_by_user.get(user.id, [])),
+                ]
+            )
 
         return blocks
 
     # ---------- vacations ----------
 
     def build_user_vacations_blocks(self) -> list[Block]:
-        user_vacation_blocks: list[Block] = []
+        vacation_lines: list[str] = []
+
         for user in self.sprint.users:
             user_vacations = [
-                vacation for vacation in user.vacations
+                vacation
+                for vacation in user.vacations
                 if vacation_overlaps_sprint(vacation, self.sprint)
             ]
             if not user_vacations:
                 continue
 
-            markdown_text = "\n".join(format_vacation_markdown_line(vacation) for vacation in user_vacations)
-            user_vacation_blocks.extend([
-                build_user_block(user),
-                Block(type=BlockType.SECTION, text=BlockText.build_markdown(markdown_text))
-            ])
+            vacation_lines.append(format_user_title(user))
+            vacation_lines.extend(format_vacation_markdown_line(vacation) for vacation in user_vacations)
+            vacation_lines.append("\n")
 
-        if not user_vacation_blocks:
+        if not vacation_lines:
             return []
+
+        markdown_text = "\n".join(vacation_lines).strip()
 
         return [
             Block(type=BlockType.DIVIDER),
             Block(
                 type=BlockType.SECTION,
-                text=BlockText.build_markdown(f"{SlackIcon.VACATION} *Vacations & Time off:*")
+                text=BlockText.build_markdown(f"{SlackIcon.VACATION} *Vacations & Time off:*\n\n{markdown_text}"),
             ),
-            *user_vacation_blocks,
         ]
 
     # ---------- entry point ----------

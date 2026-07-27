@@ -31,6 +31,9 @@ from services.slack.builder.schema import (
 )
 from services.trackers.tools import build_tracker_task_url
 
+MAX_VISIBLE_TASKS = 19
+TASKS_BLOCK_HEADER = f"{SlackIcon.PIN} *Tasks:*"
+
 
 def get_overload_icon(delta: float) -> SlackIcon:
     if delta > 0:
@@ -84,13 +87,19 @@ def build_user_tasks_block(tasks: list[SprintTaskSchema]) -> Block:
     if not tasks:
         return Block(
             type=BlockType.SECTION,
-            text=BlockText.build_markdown(f"{SlackIcon.PIN} *Tasks:*\n_No tasks assigned_"),
+            text=BlockText.build_markdown(f"{TASKS_BLOCK_HEADER}\n_No tasks assigned_"),
         )
 
-    tasks_markdown = "\n".join(format_task_markdown_line(task) for task in tasks)
+    visible_tasks = tasks[:MAX_VISIBLE_TASKS]
+    tasks_markdown = "\n".join(format_task_markdown_line(task) for task in visible_tasks)
+
+    hidden_count = len(tasks) - len(visible_tasks)
+    if hidden_count:
+        tasks_markdown += f"\n_… and {hidden_count} more tasks hidden_"
+
     return Block(
         type=BlockType.SECTION,
-        text=BlockText.build_markdown(f"{SlackIcon.PIN} *Tasks:*\n{tasks_markdown}"),
+        text=BlockText.build_markdown(f"{TASKS_BLOCK_HEADER}\n{tasks_markdown}"),
     )
 
 

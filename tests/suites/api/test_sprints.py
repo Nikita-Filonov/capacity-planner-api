@@ -76,3 +76,42 @@ async def test_tasks_can_be_moved_cloned_and_deleted(api_client, team, task_payl
     assert (await api_client.get("sprint-tasks", params=params)).json()["tasks"] == [moved.json()["task"]]
     assert (await api_client.delete(task_path)).status_code == 200
     assert (await api_client.get("sprint-tasks", params=params)).json() == {"tasks": []}
+
+
+async def test_replacing_members_deduplicates_and_can_clear_the_entire_sprint(api_client, team, task_payload):
+    sprint_id = team["sprint"]["id"]
+    maya = team["maya"]["id"]
+    await create(api_client, "sprint-tasks", "task", **task_payload)
+
+    members_path = f"sprints/{sprint_id}/users"
+    updated = await api_client.put(members_path, json={"users": [maya, maya]})
+    assert updated.status_code == 200, updated.text
+    assert [user["id"] for user in updated.json()["sprint"]["users"]] == [maya]
+    cleared = await api_client.put(members_path, json={"users": []})
+    assert cleared.status_code == 200, cleared.text
+    assert (await api_client.get(f"sprints/{sprint_id}")).json()["sprint"]["users"] == []
+
+    capacity = await api_client.get(f"sprints/{sprint_id}/capacity")
+    assert capacity.status_code == 200, capacity.text
+    assert capacity.json() == {
+        "totalSprintCapacity": {"plan": 0.0, "fact": 0.0, "units": "hours", "delta": 0.0, "utilization": None},
+        "sprintCapacityByUser": {},
+    }
+
+
+async def test_zero_planned_hours_preserves_workload_and_returns_null_utilization(api_client, team, task_payload):
+    sprint_id = team["sprint"]["id"]
+    maya = team["maya"]["id"]
+    updated = await api_client.patch(f"roles/{team['role']['id']}", json={"adjustmentHoursPerSprint": 0})
+    assert updated.status_code == 200, updated.text
+    await create(
+        api_client, "user-vacations", "vacation", userId=maya, reason="VACATION",
+        startDate=team["sprint"]["startDate"], endDate=team["sprint"]["endDate"],
+    )
+    await create(api_client, "sprint-tasks", "task", **task_payload)
+
+    capacity = await api_client.get(f"sprints/{sprint_id}/capacity")
+    assert capacity.status_code == 200, capacity.text
+    assert capacity.json()["sprintCapacityByUser"][str(maya)] == {
+        "plan": 0.0, "fact": 8.0, "units": "hours", "delta": 8.0, "utilization": None,
+    }

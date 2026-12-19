@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  api:
+    image: nikitafilonov/capacity-planner-api:latest
+    ports: [ "13000:13000" ]
+    env_file: [ .env.capacity-planner ]
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    container_name: api
+
+  panel:
+    image: nikitafilonov/capacity-planner-panel:latest
+    ports: [ "13100:13100" ]
+    env_file: [ .env.capacity-planner ]
+    container_name: panel
+
+  migrator:
+    image: nikitafilonov/capacity-planner-api:latest
+    command: alembic upgrade head
+    env_file: [ .env.capacity-planner ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    container_name: migrator
+
+  postgres:
+    image: postgres:16-alpine
+    volumes: [ postgres_data:/var/lib/postgresql/data ]
+    environment:
+      POSTGRES_DB: capacity_planner_db
+      POSTGRES_USER: capacity_planner_user
+      POSTGRES_PASSWORD: capacity_planner_password
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      retries: 5
+      timeout: 3s
+      interval: 5s
+    container_name: postgres
+
+volumes:
+  postgres_data:

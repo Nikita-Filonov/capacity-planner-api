@@ -6,7 +6,7 @@ class PostgresConfig(BaseModel):
 
     port: int = 5432
     host: str
-    driver: str
+    driver: str = "postgresql+asyncpg"
     database: str
     username: str
     password: SecretStr

@@ -1,0 +1,23 @@
+digraph CapacityPlanner {
+  graph [bgcolor="white", dpi=144, fontname="Helvetica", pad=0.25,
+         nodesep=0.36, ranksep=0.62, rankdir=LR, splines=polyline];
+  node [shape=box, style="rounded,filled", color="#cbd5e1",
+        fillcolor="#f8fafc", fontname="Helvetica", fontcolor="#0f172a",
+        margin="0.24,0.14"];
+  edge [color="#64748b", fontname="Helvetica", fontcolor="#334155", fontsize=10];
+
+  browser [label="Browser"];
+  panel [label="Capacity Planner Panel\nReact · Express", fillcolor="#eff6ff"];
+  api [label="Capacity Planner API\nFastAPI · Python", fillcolor="#e0f2fe"];
+  migrations [label="Migrator\nAlembic"];
+  postgres [label="PostgreSQL", shape=cylinder, style=filled, fillcolor="#ecfdf5"];
+  jira [label="Jira"];
+  slack [label="Slack"];
+
+  browser -> panel [label="UI and /config"];
+  browser -> api [label="REST /api/v1"];
+  api -> postgres [label="Read and write"];
+  migrations -> postgres [label="Apply schema"];
+  api -> jira [label="Sync tasks"];
+  api -> slack [label="Publish capacity"];
+}

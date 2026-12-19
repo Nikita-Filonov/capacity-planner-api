@@ -27,6 +27,16 @@ app.include_router(sprints_app_router, prefix="/api/v1")
 app.include_router(projects_app_router, prefix="/api/v1")
 
 
+@app.get("/alive", include_in_schema=False)
+def alive():
+    return {"status": "ok"}
+
+
+@app.get("/ready", include_in_schema=False)
+def ready():
+    return {"status": "ok"}
+
+
 @app.get("/docs", include_in_schema=False)
 def docs_view():
     return get_swagger_ui_html(

@@ -116,6 +116,7 @@ celerybeat.pid
 
 # Environments
 .env
+/.env.capacity-planner
 .venv
 env/
 venv/
